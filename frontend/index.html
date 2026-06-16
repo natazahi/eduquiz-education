@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduQuiz ⚡ — Platform Pembelajaran Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/screens.css">
+</head>
+<body>
+
+  <!-- Canvas Layers -->
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- SVG gradient untuk timer ring -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%"   stop-color="#7C3AED"/>
+        <stop offset="100%" stop-color="#EC4899"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Global overlays -->
+  <div id="toast"></div>
+
+  <div id="loadingOverlay">
+    <div class="spinner"></div>
+  </div>
+
+  <div id="lockOverlay">
+    <div class="lock-emoji">🔒</div>
+    <h2>Jangan Kemana-mana!</h2>
+    <p>Kuis sedang berlangsung. Selesaikan semua soal sebelum keluar.</p>
+    <button class="btn btn-main btn-sm" style="width:auto;margin-top:8px;padding:12px 32px"
+      onclick="Security.dismissLock()">Kembali ke Kuis</button>
+  </div>
+
+  <!-- ════════ LANDING ════════ -->
+  <div id="screen-landing" class="screen active">
+    <div class="text-center mb-20" style="max-width:500px">
+      <div style="font-size:3.5rem;margin-bottom:10px;filter:drop-shadow(0 0 20px rgba(124,58,237,.5))">⚡</div>
+      <div class="display"><span class="grad-text">Edu</span><span>Quiz</span></div>
+      <div class="subtitle">Platform kuis interaktif untuk guru dan murid</div>
+    </div>
+    <div class="card glow-border" style="max-width:420px">
+      <div class="badge">🎓 Masuk sebagai</div>
+      <div class="role-grid">
+        <div class="role-card" onclick="App.goTeacher()">
+          <span class="rc-icon">👩‍🏫</span>
+          <h3>Guru</h3>
+          <p>Buat & jalankan kuis interaktif</p>
+        </div>
+        <div class="role-card" onclick="App.goStudent()">
+          <span class="rc-icon">🧑‍🎓</span>
+          <h3>Murid</h3>
+          <p>Gabung kuis dengan kode sesi</p>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="info-box text-center" style="font-size:.8rem">
+        🔒 Anti-contek &nbsp;•&nbsp; ⏱ Timer per soal &nbsp;•&nbsp; 🏆 Papan skor live
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ TEACHER LOGIN ════════ -->
+  <div id="screen-teacher-login" class="screen">
+    <div class="card glow-border">
+      <div class="badge">🔐 Autentikasi Guru</div>
+      <h2 style="font-weight:900;margin-bottom:6px">Masukkan PIN</h2>
+      <p class="text-soft">PIN 4 digit khusus guru</p>
+      <div class="pin-display" id="teacherPinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="pin-keypad" id="teacherKeypad"></div>
+      <div class="error-msg" id="teacherPinError"></div>
+      <button class="btn btn-ghost mt-10" onclick="UI.show('screen-landing')">← Kembali</button>
+    </div>
+  </div>
+
+  <!-- ════════ STUDENT JOIN ════════ -->
+  <div id="screen-student-join" class="screen">
+    <div class="card card-md">
+      <div class="badge badge-cyan">🧑‍🎓 Bergabung ke Kuis</div>
+      <h2 style="font-weight:900;margin-bottom:6px">Masuk Kuis</h2>
+      <p class="text-soft">Minta kode 6 digit dari gurumu</p>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Nama Lengkap</label>
+        <input id="studentName" type="text" placeholder="Tulis namamu di sini...">
+      </div>
+      <div class="field">
+        <label>Kode Kuis (6 digit)</label>
+        <input id="joinCode" type="text" maxlength="6" placeholder="_ _ _ _ _ _" class="code-input">
+      </div>
+      <div class="error-msg" id="joinError"></div>
+      <button class="btn btn-cyan mt-10" onclick="Session.studentJoin()">🚀 Bergabung Sekarang</button>
+      <button class="btn btn-ghost mt-6" onclick="UI.show('screen-landing')">← Kembali</button>
+      <div class="divider"></div>
+      <div class="info-box" style="font-size:.8rem;color:var(--gray)">
+        <strong style="color:var(--cyan)">💡 Cara bergabung:</strong><br>
+        1. Guru buka kuis → klik <strong>Jalankan</strong> → salin kode<br>
+        2. Masukkan nama & kode di atas → klik <strong>Bergabung</strong><br>
+        3. Tunggu di halaman lobby sampai guru klik <strong>Mulai Kuis</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ TEACHER DASHBOARD ════════ -->
+  <div id="screen-teacher-dash" class="screen screen-dash">
+    <div class="dash-wrap">
+      <div class="dash-topbar">
+        <div class="dash-logo">⚡ Edu<span class="grad-text">Quiz</span></div>
+        <div class="dash-actions">
+          <button class="btn btn-main btn-sm" onclick="Builder.open()">➕ Buat Kuis</button>
+          <button class="btn btn-ghost btn-sm" onclick="App.logout()">Keluar</button>
+        </div>
+      </div>
+      <div class="stats-bar" id="dashStats"></div>
+      <div class="section-title">📚 Daftar Kuis</div>
+      <div id="quizList"></div>
+    </div>
+  </div>
+
+  <!-- ════════ QUIZ BUILDER ════════ -->
+  <div id="screen-builder" class="screen screen-dash">
+    <div class="dash-wrap">
+      <div class="dash-topbar">
+        <button class="btn btn-ghost btn-sm" onclick="UI.show('screen-teacher-dash')">← Dashboard</button>
+        <div style="flex:1;margin-left:16px;font-family:var(--font-h);font-weight:900;font-size:1.1rem">✏️ Buat Kuis Baru</div>
+        <button class="btn btn-main btn-sm" onclick="Builder.save()">💾 Simpan Kuis</button>
+      </div>
+      <div class="builder-wrap">
+        <div class="card mb-20" style="max-width:760px">
+          <div class="field">
+            <label>Judul Kuis</label>
+            <input id="quizTitle" type="text" placeholder="Contoh: Ulangan Harian Matematika Bab 3">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+            <div class="field"><label>Mata Pelajaran</label>
+              <select id="quizSubject">
+                <option>Matematika</option><option>IPA</option><option>IPS</option>
+                <option>Bahasa Indonesia</option><option>Bahasa Inggris</option>
+                <option>PKN</option><option>Agama</option><option>Sejarah</option><option>Lainnya</option>
+              </select>
+            </div>
+            <div class="field"><label>Waktu per Soal</label>
+              <select id="quizTime">
+                <option value="15">15 detik</option><option value="20">20 detik</option>
+                <option value="30" selected>30 detik</option><option value="45">45 detik</option>
+                <option value="60">60 detik</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="questionsWrap"></div>
+        <button class="btn btn-ghost w-full" style="max-width:760px;border-style:dashed" onclick="Builder.addQ()">➕ Tambah Soal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ SESSION LOBBY (Guru) ════════ -->
+  <div id="screen-session" class="screen">
+    <div class="card card-wide text-center">
+      <div class="badge badge-green">📡 Sesi Aktif</div>
+      <h2 style="font-weight:900;margin-bottom:6px" id="sessionTitle">Kuis</h2>
+      <p class="text-soft">Bagikan kode ini kepada murid:</p>
+      <div class="session-code" id="sessionCode">------</div>
+      <div class="info-box mb-10" style="text-align:left;font-size:.82rem">
+        <strong>📋 Cara murid bergabung:</strong><br>
+        1. Buka <strong>EduQuiz</strong> di browser masing-masing (device berbeda OK!)<br>
+        2. Pilih <strong>"Murid"</strong> → masukkan nama + kode di atas<br>
+        3. Murid tunggu di lobby → kamu klik <strong>"Mulai Kuis"</strong>
+      </div>
+      <div class="divider"></div>
+      <div id="waitingList" class="mb-10" style="min-height:40px"></div>
+      <p class="text-soft" id="waitingCount" style="font-size:.82rem;margin-bottom:16px">Belum ada murid yang bergabung</p>
+      <button class="btn btn-green" onclick="Session.teacherStart()">▶ Mulai Kuis</button>
+      <button class="btn btn-ghost mt-6" onclick="Session.teacherCancel()">✕ Batalkan Sesi</button>
+    </div>
+  </div>
+
+  <!-- ════════ STUDENT WAITING ════════ -->
+  <div id="screen-student-wait" class="screen">
+    <div class="card card-md text-center">
+      <div class="badge badge-green">
+        <span class="pulse-dot"></span>&nbsp; Terhubung ke Server
+      </div>
+      <div style="font-size:3.5rem;margin:14px 0">🎮</div>
+      <h2 style="font-weight:900" id="waitTitle">Kuis</h2>
+      <p class="text-soft mt-10">Halo, <strong id="waitName" style="color:#fff"></strong>! 👋<br>Kamu sudah terdaftar.</p>
+      <div class="divider"></div>
+      <p class="text-soft">Menunggu guru memulai
+        <span class="waiting-dots"><span></span><span></span><span></span></span>
+      </p>
+      <div class="warn-box mt-14">⚠️ Jangan tutup tab ini! Kuis dimulai otomatis.</div>
+    </div>
+  </div>
+
+  <!-- ════════ QUIZ PLAY ════════ -->
+  <div id="screen-quiz" class="screen screen-play">
+    <div class="play-wrap">
+      <div class="play-topbar">
+        <div class="play-counter" id="qCounter">1 / 10</div>
+        <div class="progress-bar"><div class="progress-fill" id="qProgress" style="width:0%"></div></div>
+        <div class="timer-wrap">
+          <svg viewBox="0 0 44 44" width="56" height="56">
+            <circle class="t-bg"   cx="22" cy="22" r="18"/>
+            <circle class="t-fill" id="timerArc" cx="22" cy="22" r="18"/>
+          </svg>
+          <div class="timer-num" id="timerNum">30</div>
+        </div>
+      </div>
+      <div class="q-card">
+        <div class="q-label">
+          <span class="q-subject-tag" id="qSubject">Matematika</span>
+          <span class="text-xs">Soal <span id="qNum">1</span></span>
+        </div>
+        <div class="q-text" id="qText">Memuat soal...</div>
+      </div>
+      <div class="ans-grid" id="ansGrid"></div>
+      <div id="feedbackBar" class="feedback" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- ════════ STUDENT RESULT ════════ -->
+  <div id="screen-result" class="screen">
+    <div class="card card-wide text-center">
+      <div id="resEmoji" style="font-size:3.5rem;margin-bottom:8px">🏆</div>
+      <div class="badge">✅ Kuis Selesai!</div>
+      <h2 style="font-weight:900">Hasil Kuis Kamu</h2>
+      <div class="result-score" id="resScore">0</div>
+      <p class="text-soft">Total Poin</p>
+      <div class="breakdown" id="resBreakdown"></div>
+      <div class="divider"></div>
+      <h3 style="font-family:var(--font-h);font-weight:800;text-align:left;margin-bottom:12px">🏆 Papan Skor</h3>
+      <div class="scroll-area" id="leaderboard"></div>
+      <button class="btn btn-main mt-20" onclick="App.backToLanding()">🏠 Kembali ke Beranda</button>
+    </div>
+  </div>
+
+  <!-- ════════ TEACHER MONITOR ════════ -->
+  <div id="screen-monitor" class="screen">
+    <div class="card card-wide">
+      <div class="badge badge-green">📊 Monitor Sesi Live</div>
+      <h2 style="font-weight:900" id="monTitle"></h2>
+      <p class="text-soft mb-16" id="monParticipants"></p>
+      <div class="divider"></div>
+      <h3 style="font-family:var(--font-h);font-weight:800;margin-bottom:12px">🏆 Papan Skor Live</h3>
+      <div class="scroll-area mb-20" id="monLeaderboard"></div>
+      <div class="flex-row">
+        <button class="btn btn-main" onclick="UI.show('screen-teacher-dash')">← Dashboard</button>
+        <button class="btn btn-ghost" onclick="Session.refreshMonitor()" style="width:auto;padding:14px 20px">🔄 Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ SCRIPTS (urutan penting!) ════════ -->
+  <script src="/js/api.js"></script>
+  <script src="/js/state.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/security.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/session.js"></script>
+  <script src="/js/quiz.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
